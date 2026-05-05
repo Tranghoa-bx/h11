@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn tập KHTN 7 - Học Vui Mỗi Ngày</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            blue: '#1E3A8A',   // Xanh đậm
+                            yellow: '#F59E0B', // Vàng đậm
+                            pink: '#EC4899',   // Hồng đậm
+                            light: '#F8FAFC'
+                        }
+                    },
+                    fontFamily: {
+                        baloo: ['"Baloo 2"', 'cursive'],
+                        quicksand: ['Quicksand', 'sans-serif'],
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 3s infinite',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #f0fdf4; /* Light green-blue bg */
+            background-image: radial-gradient(#bae6fd 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        h1, h2, h3, h4, h5, h6, .font-heading {
+            font-family: 'Baloo 2', cursive;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+        .btn-hover {
+            transition: all 0.2s ease-in-out;
+        }
+        .btn-hover:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .btn-active:active {
+            transform: translateY(1px);
+        }
+        /* Hide scrollbar for select but keep functionality */
+        select {
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1em;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // ==========================================
+        // 1. DATA: CHỦ ĐỀ & CÂU HỎI
+        // ==========================================
+        const TOPICS = [
+            { id: 1, title: "Chất và sự biến đổi", icon: "fa-flask", color: "text-brand-blue", bg: "bg-blue-100", border: "border-brand-blue" },
+            { id: 2, title: "Nguyên tử – phân tử", icon: "fa-atom", color: "text-brand-pink", bg: "bg-pink-100", border: "border-brand-pink" },
+            { id: 3, title: "Năng lượng & chuyển hóa", icon: "fa-bolt", color: "text-brand-yellow", bg: "bg-yellow-100", border: "border-brand-yellow" },
+            { id: 4, title: "Sinh học cơ thể", icon: "fa-leaf", color: "text-green-600", bg: "bg-green-100", border: "border-green-600" },
+            { id: 5, title: "Hệ sinh thái", icon: "fa-globe-asia", color: "text-teal-600", bg: "bg-teal-100", border: "border-teal-600" },
+            { id: 6, title: "Trái Đất và môi trường", icon: "fa-mountain-sun", color: "text-orange-600", bg: "bg-orange-100", border: "border-orange-600" }
+        ];
+
+        // Hàm hỗ trợ tạo dữ liệu nhanh
+        const createMCQ = (topic, q, opts, ans) => ({ topic, type: 'mcq', level: 'nhan_biet', question: q, options: opts, correct: ans });
+        const createTF = (topic, q, ans) => ({ topic, type: 'tf', level: 'thong_hieu', question: q, correct: ans ? 'Đúng' : 'Sai' });
+        const createFill = (topic, q, ans) => ({ topic, type: 'fill', level: 'van_dung', question: q, correct: ans });
+        const createShort = (topic, q, ans) => ({ topic, type: 'short', level: 'van_dung', question: q, correct: ans });
+        const createMatch = (topic, q, pairs) => ({ topic, type: 'match', level: 'thong_hieu', question: q, pairs: pairs });
+
+        const QUESTIONS_DB = [
+            // --- CHỦ ĐỀ 1: CHẤT VÀ SỰ BIẾN ĐỔI (20 câu) ---
+            createMCQ(1, "Chất tinh khiết là gì?", ["Nhiều chất trộn", "Một chất duy nhất", "Dung dịch", "Hỗn hợp"], "Một chất duy nhất"),
+            createMCQ(1, "Hỗn hợp đồng nhất là gì?", ["Không đồng đều", "Nhìn thấy nhiều pha", "Đồng đều mọi nơi", "Có kết tủa"], "Đồng đều mọi nơi"),
+            createTF(1, "Không khí là chất tinh khiết.", false),
+            createTF(1, "Nước cất là chất tinh khiết.", true),
+            createFill(1, "Chất có thành phần không đổi gọi là chất ________.", "tinh khiết"),
+            createShort(1, "Kể tên một ví dụ về hỗn hợp đồng nhất (vd: nước muối, nước đường).", "nước muối"),
+            createMatch(1, "Ghép nối phương pháp tách chất với ứng dụng:", [{left: "Lọc", right: "Tách chất rắn không tan khỏi chất lỏng"}, {left: "Cô cạn", right: "Tách chất rắn tan khỏi dung dịch"}, {left: "Chiết", right: "Tách các chất lỏng không hòa tan vào nhau"}]),
+            createMCQ(1, "Sữa tươi là ví dụ của:", ["Chất tinh khiết", "Hỗn hợp đồng nhất", "Huyền phù", "Nhũ tương"], "Nhũ tương"),
+            createMCQ(1, "Nước phù sa là:", ["Dung dịch", "Huyền phù", "Nhũ tương", "Chất tinh khiết"], "Huyền phù"),
+            createTF(1, "Dung môi là chất bị hòa tan.", false),
+            createTF(1, "Chất tan có thể là chất rắn, lỏng hoặc khí.", true),
+            createFill(1, "Hỗn hợp lỏng gồm dung môi và chất tan được gọi là ________.", "dung dịch"),
+            createShort(1, "Để làm muối từ nước biển, người ta dùng phương pháp gì?", "cô cạn"),
+            createMCQ(1, "Khi đun nóng dung dịch muối ăn, chất nào sẽ bay hơi?", ["Muối ăn", "Nước", "Cả hai", "Không chất nào"], "Nước"),
+            createMCQ(1, "Khí oxygen trong không khí chiếm khoảng bao nhiêu phần trăm?", ["21%", "78%", "1%", "0.03%"], "21%"),
+            createTF(1, "Sương mù là một dạng huyền phù.", false), // Nó là sol khí
+            createFill(1, "Khí gas là hỗn hợp, thành phần chính là các chất khí dễ ________.", "cháy"),
+            createMatch(1, "Phân loại các hỗn hợp sau:", [{left: "Nước chanh", right: "Dung dịch"}, {left: "Sữa chua", right: "Nhũ tương"}, {left: "Nước bột sắn", right: "Huyền phù"}]),
+            createShort(1, "Quá trình chuyển từ thể rắn sang thể lỏng gọi là gì?", "nóng chảy"),
+            createMCQ(1, "Sự ngưng tụ là quá trình chuyển từ thể:", ["Khí sang lỏng", "Lỏng sang khí", "Rắn sang lỏng", "Lỏng sang rắn"], "Khí sang lỏng"),
+
+            // --- CHỦ ĐỀ 2: NGUYÊN TỬ – PHÂN TỬ (20 câu) ---
+            createMCQ(2, "Nguyên tử gồm các hạt cơ bản nào?", ["Proton, neutron", "Proton, electron", "Proton, neutron, electron", "Neutron, electron"], "Proton, neutron, electron"),
+            createMCQ(2, "Hạt mang điện tích âm trong nguyên tử là:", ["Proton", "Neutron", "Electron", "Hạt nhân"], "Electron"),
+            createTF(2, "Hạt nhân nguyên tử mang điện tích dương.", true),
+            createTF(2, "Khối lượng của electron bằng khối lượng của proton.", false),
+            createFill(2, "Số lượng hạt proton luôn bằng số lượng hạt ________ trong nguyên tử trung hòa.", "electron"),
+            createShort(2, "Hạt cơ bản nào không mang điện?", "neutron"),
+            createMatch(2, "Ghép hạt cơ bản với đặc điểm:", [{left: "Proton", right: "Mang điện tích dương"}, {left: "Electron", right: "Mang điện tích âm"}, {left: "Neutron", right: "Không mang điện"}]),
+            createMCQ(2, "Khối lượng nguyên tử chủ yếu tập trung ở đâu?", ["Vỏ nguyên tử", "Hạt nhân", "Các electron", "Khoảng không"], "Hạt nhân"),
+            createMCQ(2, "Đơn vị khối lượng nguyên tử là gì?", ["Gram", "Kilogram", "amu", "ml"], "amu"),
+            createTF(2, "Nguyên tố hóa học là tập hợp các nguyên tử cùng số proton.", true),
+            createTF(2, "Bảng tuần hoàn các nguyên tố hóa học do Mendeleev xây dựng.", true),
+            createFill(2, "Tập hợp các nguyên tử cùng loại có cùng số proton trong hạt nhân gọi là ________ hóa học.", "nguyên tố"),
+            createShort(2, "Ký hiệu hóa học của nguyên tố Oxygen là gì?", "o"),
+            createMCQ(2, "Phân tử là gì?", ["Một nguyên tử độc lập", "Hạt đại diện cho chất, gồm nhiều nguyên tử", "Chỉ gồm proton", "Hạt mang điện"], "Hạt đại diện cho chất, gồm nhiều nguyên tử"),
+            createMCQ(2, "Nước (H2O) là:", ["Đơn chất", "Hợp chất", "Hỗn hợp", "Nguyên tử"], "Hợp chất"),
+            createTF(2, "Khí oxygen (O2) là hợp chất.", false),
+            createFill(2, "Chất được tạo nên từ 2 nguyên tố hóa học trở lên gọi là ________.", "hợp chất"),
+            createMatch(2, "Phân loại chất:", [{left: "Khí Hydrogen (H2)", right: "Đơn chất"}, {left: "Muối ăn (NaCl)", right: "Hợp chất"}, {left: "Đồng (Cu)", right: "Đơn chất kim loại"}]),
+            createShort(2, "Liên kết hóa học trong phân tử nước là liên kết gì? (cộng hóa trị/ion)", "cộng hóa trị"),
+            createMCQ(2, "Liên kết ion thường hình thành giữa:", ["Phi kim và phi kim", "Kim loại và kim loại", "Kim loại và phi kim", "Các khí hiếm"], "Kim loại và phi kim"),
+
+            // --- CHỦ ĐỀ 3: NĂNG LƯỢNG (20 câu) ---
+            createMCQ(3, "Năng lượng có thể được phân loại thành bao nhiêu dạng chính cơ bản?", ["1", "2", "3", "Nhiều dạng"], "Nhiều dạng"),
+            createMCQ(3, "Vật đang rơi từ trên cao xuống có dạng năng lượng nào?", ["Chỉ có thế năng", "Chỉ có động năng", "Cả động năng và thế năng", "Quang năng"], "Cả động năng và thế năng"),
+            createTF(3, "Năng lượng không tự sinh ra cũng không tự mất đi.", true),
+            createTF(3, "Động năng của vật phụ thuộc vào màu sắc của vật.", false),
+            createFill(3, "Năng lượng mà vật có được do chuyển động gọi là ________.", "động năng"),
+            createShort(3, "Đèn huỳnh quang chuyển hóa điện năng chủ yếu thành dạng năng lượng nào?", "quang năng"),
+            createMatch(3, "Ghép thiết bị với sự chuyển hóa năng lượng chính:", [{left: "Bàn là (bàn ủi)", right: "Điện năng -> Nhiệt năng"}, {left: "Quạt máy", right: "Điện năng -> Động năng"}, {left: "Pin mặt trời", right: "Quang năng -> Điện năng"}]),
+            createMCQ(3, "Đơn vị đo năng lượng là:", ["Newton (N)", "Kilogram (kg)", "Joule (J)", "Watt (W)"], "Joule (J)"),
+            createMCQ(3, "Nguồn năng lượng nào sau đây là năng lượng tái tạo?", ["Than đá", "Dầu mỏ", "Năng lượng gió", "Khí tự nhiên"], "Năng lượng gió"),
+            createTF(3, "Sử dụng năng lượng hóa thạch gây ô nhiễm môi trường.", true),
+            createTF(3, "Năng lượng hao phí thường xuất hiện dưới dạng nhiệt năng.", true),
+            createFill(3, "Trong định luật bảo toàn năng lượng, năng lượng chỉ chuyển hóa từ ________ này sang dạng khác.", "dạng"),
+            createShort(3, "Khi ta cọ xát hai bàn tay vào nhau, động năng đã chuyển hóa thành dạng năng lượng nào?", "nhiệt năng"),
+            createMCQ(3, "Vật nằm yên trên mặt đất có:", ["Thế năng hấp dẫn lớn nhất", "Động năng lớn nhất", "Thế năng hấp dẫn bằng 0 (chọn mốc tại mặt đất)", "Thế năng đàn hồi"], "Thế năng hấp dẫn bằng 0 (chọn mốc tại mặt đất)"),
+            createMCQ(3, "Mũi tên được bắn đi từ cung có dạng năng lượng nào do dây cung truyền cho?", ["Động năng", "Thế năng hấp dẫn", "Nhiệt năng", "Hóa năng"], "Động năng"),
+            createTF(3, "Thực phẩm chúng ta ăn chứa hóa năng.", true),
+            createFill(3, "Quá trình thực vật sử dụng ánh sáng mặt trời để tạo thức ăn chuyển hóa quang năng thành ________.", "hóa năng"),
+            createMatch(3, "Ghép dạng năng lượng với nguồn tương ứng:", [{left: "Nhiệt năng", right: "Ngọn lửa"}, {left: "Hóa năng", right: "Viên pin"}, {left: "Âm năng", right: "Loa đang phát"}]),
+            createShort(3, "Năng lượng sinh ra do sự phân chia hạt nhân gọi là gì?", "năng lượng hạt nhân"),
+            createMCQ(3, "Hiệu suất là tỉ số giữa:", ["Năng lượng có ích và Năng lượng toàn phần", "Năng lượng hao phí và Năng lượng toàn phần", "Động năng và Thế năng", "Khối lượng và Thể tích"], "Năng lượng có ích và Năng lượng toàn phần"),
+
+            // --- CHỦ ĐỀ 4: SINH HỌC CƠ THỂ (20 câu) ---
+            createMCQ(4, "Quang hợp ở thực vật diễn ra chủ yếu ở cơ quan nào?", ["Rễ", "Thân", "Lá", "Hoa"], "Lá"),
+            createMCQ(4, "Nguyên liệu của quá trình quang hợp là gì?", ["Oxygen và Glucose", "Carbon dioxide và Nước", "Ánh sáng và Diệp lục", "Chất hữu cơ"], "Carbon dioxide và Nước"),
+            createTF(4, "Quang hợp tạo ra khí Oxygen cung cấp cho hô hấp.", true),
+            createTF(4, "Thực vật chỉ hô hấp vào ban đêm.", false),
+            createFill(4, "Sản phẩm của quang hợp là khí oxygen và chất ________ (glucose).", "hữu cơ"),
+            createShort(4, "Bào quan thực hiện chức năng quang hợp ở tế bào thực vật là gì?", "lục lạp"),
+            createMatch(4, "Ghép quá trình với đặc điểm:", [{left: "Quang hợp", right: "Hấp thụ CO2, thải O2"}, {left: "Hô hấp tế bào", right: "Hấp thụ O2, thải CO2"}, {left: "Thoát hơi nước", right: "Giúp cây hạ nhiệt độ"}]),
+            createMCQ(4, "Hô hấp tế bào xảy ra ở bào quan nào?", ["Lục lạp", "Ti thể", "Không bào", "Nhân tế bào"], "Ti thể"),
+            createMCQ(4, "Chất khí được thải ra trong quá trình hô hấp tế bào là:", ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"], "Carbon dioxide"),
+            createTF(4, "Mạch gỗ vận chuyển nước và muối khoáng từ rễ lên lá.", true),
+            createTF(4, "Mạch rây vận chuyển chất hữu cơ từ lá xuống rễ.", true),
+            createFill(4, "Sự trao đổi khí ở lá cây diễn ra chủ yếu qua các ________.", "khí khổng"),
+            createShort(4, "Động vật có xương sống hô hấp chủ yếu bằng cơ quan nào? (vd: người)", "phổi"),
+            createMCQ(4, "Cá hô hấp dưới nước bằng:", ["Phổi", "Da", "Mang", "Hệ thống ống khí"], "Mang"),
+            createMCQ(4, "Nước chiếm khoảng bao nhiêu phần trăm khối lượng cơ thể người?", ["30%", "50%", "70%", "90%"], "70%"),
+            createTF(4, "Vitamin và chất khoáng không cung cấp năng lượng nhưng rất cần thiết.", true),
+            createFill(4, "Quá trình phân giải chất hữu cơ giải phóng năng lượng gọi là ________ tế bào.", "hô hấp"),
+            createMatch(4, "Ghép cơ quan với hệ cơ quan ở người:", [{left: "Dạ dày", right: "Hệ tiêu hóa"}, {left: "Tim", right: "Hệ tuần hoàn"}, {left: "Phổi", right: "Hệ hô hấp"}]),
+            createShort(4, "Hệ cơ quan nào vận chuyển máu đi khắp cơ thể?", "hệ tuần hoàn"),
+            createMCQ(4, "Nơi diễn ra sự hấp thụ chất dinh dưỡng chủ yếu ở hệ tiêu hóa người là:", ["Dạ dày", "Ruột non", "Ruột già", "Miệng"], "Ruột non"),
+
+            // --- CHỦ ĐỀ 5: HỆ SINH THÁI (20 câu) ---
+            createMCQ(5, "Sinh vật sản xuất trong hệ sinh thái thường là:", ["Động vật ăn cỏ", "Thực vật", "Vi khuẩn phân giải", "Động vật ăn thịt"], "Thực vật"),
+            createMCQ(5, "Tập hợp các cá thể cùng loài sinh sống trong một khoảng không gian gọi là gì?", ["Quần xã", "Hệ sinh thái", "Quần thể", "Sinh quyển"], "Quần thể"),
+            createTF(5, "Sinh vật phân giải có vai trò trả lại vật chất cho môi trường.", true),
+            createTF(5, "Một quần xã chỉ gồm một quần thể sinh vật.", false),
+            createFill(5, "Chuỗi thức ăn luôn bắt đầu bằng sinh vật ________.", "sản xuất"),
+            createShort(5, "Tập hợp các quần thể khác loài cùng sống trong một sinh cảnh gọi là gì?", "quần xã"),
+            createMatch(5, "Ghép sinh vật với vai trò trong hệ sinh thái:", [{left: "Cây lúa", right: "Sinh vật sản xuất"}, {left: "Châu chấu", right: "Sinh vật tiêu thụ bậc 1"}, {left: "Nấm", right: "Sinh vật phân giải"}]),
+            createMCQ(5, "Lưới thức ăn là gì?", ["Một chuỗi thức ăn dài", "Tập hợp nhiều chuỗi thức ăn có mắt xích chung", "Nơi động vật kiếm ăn", "Chỉ gồm thực vật"], "Tập hợp nhiều chuỗi thức ăn có mắt xích chung"),
+            createMCQ(5, "Động vật ăn thực vật được xếp vào nhóm:", ["Sinh vật sản xuất", "Sinh vật tiêu thụ bậc 1", "Sinh vật tiêu thụ bậc 2", "Sinh vật phân giải"], "Sinh vật tiêu thụ bậc 1"),
+            createTF(5, "Hệ sinh thái bao gồm quần xã sinh vật và sinh cảnh.", true),
+            createTF(5, "Cạnh tranh là mối quan hệ hỗ trợ giữa các sinh vật.", false),
+            createFill(5, "Mối quan hệ mà cả hai loài cùng có lợi và bắt buộc phải có nhau gọi là ________.", "cộng sinh"),
+            createShort(5, "Ví dụ về mối quan hệ vật ký sinh - vật chủ (viết 2 từ, vd: ve chó)?", "ve chó"),
+            createMCQ(5, "Thành phần vô sinh của hệ sinh thái bao gồm:", ["Cây cối, động vật", "Ánh sáng, nhiệt độ, đất, nước", "Vi khuẩn, nấm", "Tất cả các sinh vật sống"], "Ánh sáng, nhiệt độ, đất, nước"),
+            createMCQ(5, "Rừng rậm nhiệt đới là một ví dụ về:", ["Quần thể", "Hệ sinh thái nhân tạo", "Hệ sinh thái tự nhiên", "Môi trường nước"], "Hệ sinh thái tự nhiên"),
+            createTF(5, "Hồ cá cảnh trong nhà là hệ sinh thái nhân tạo.", true),
+            createFill(5, "Sự biến đổi tuần tự của quần xã sinh vật qua các giai đoạn gọi là ________ sinh thái.", "diễn thế"),
+            createMatch(5, "Ghép loại môi trường sống:", [{left: "Cá chép", right: "Môi trường nước"}, {left: "Giun đất", right: "Môi trường trong đất"}, {left: "Chim bồ câu", right: "Môi trường trên không"}]),
+            createShort(5, "Loài sinh vật đóng vai trò quyết định chiều hướng phát triển của quần xã gọi là loài gì?", "loài ưu thế"),
+            createMCQ(5, "Để duy trì cân bằng sinh thái, chúng ta cần làm gì?", ["Săn bắt động vật hoang dã", "Bảo vệ rừng, trồng cây", "Chặt phá rừng lấy gỗ", "Xả rác xuống sông hồ"], "Bảo vệ rừng, trồng cây"),
+
+            // --- CHỦ ĐỀ 6: TRÁI ĐẤT VÀ MÔI TRƯỜNG (20 câu) ---
+            createMCQ(6, "Trái Đất có từ trường không?", ["Không có", "Có", "Chỉ có ở Bắc Cực", "Chỉ có ở Nam Cực"], "Có"),
+            createMCQ(6, "La bàn hoạt động dựa trên hiện tượng gì?", ["Lực hấp dẫn", "Từ trường Trái Đất", "Năng lượng mặt trời", "Gió"], "Từ trường Trái Đất"),
+            createTF(6, "Cực Bắc địa lý và cực Bắc từ của Trái Đất trùng nhau hoàn toàn.", false),
+            createTF(6, "Từ trường giúp bảo vệ Trái Đất khỏi bức xạ mặt trời.", true),
+            createFill(6, "Dụng cụ dùng để xác định phương hướng dựa vào từ trường gọi là ________.", "la bàn"),
+            createShort(6, "Hiện tượng ánh sáng rực rỡ ở hai cực Trái Đất do tương tác với gió mặt trời gọi là gì?", "cực quang"),
+            createMatch(6, "Ghép loại ô nhiễm với nguyên nhân:", [{left: "Ô nhiễm không khí", right: "Khí thải nhà máy, xe cộ"}, {left: "Ô nhiễm nước", right: "Nước thải sinh hoạt chưa xử lý"}, {left: "Ô nhiễm đất", right: "Sử dụng quá mức thuốc trừ sâu"}]),
+            createMCQ(6, "Hiệu ứng nhà kính gây ra hậu quả gì?", ["Làm Trái Đất lạnh đi", "Làm Trái Đất nóng lên", "Làm nước biển rút cạn", "Tăng lượng oxy"], "Làm Trái Đất nóng lên"),
+            createMCQ(6, "Khí nào là nguyên nhân chính gây hiệu ứng nhà kính?", ["Oxygen", "Nitrogen", "Carbon dioxide (CO2)", "Hydrogen"], "Carbon dioxide (CO2)"),
+            createTF(6, "Trồng nhiều cây xanh giúp giảm nhẹ biến đổi khí hậu.", true),
+            createTF(6, "Nhựa dùng một lần rất tốt cho môi trường.", false),
+            createFill(6, "Sự gia tăng nhiệt độ trung bình của khí quyển và đại dương gọi là sự ________ lên toàn cầu.", "nóng"),
+            createShort(6, "Một trong những nguồn năng lượng sạch có thể thay thế than đá là gì? (vd: gió/mặt trời)", "gió"),
+            createMCQ(6, "Biện pháp nào sau đây giúp bảo vệ môi trường nước?", ["Xả rác xuống sông", "Sử dụng tiết kiệm nước", "Đổ dầu mỡ vào cống", "Đánh bắt cá bằng mìn"], "Sử dụng tiết kiệm nước"),
+            createMCQ(6, "Giờ Trái Đất là sự kiện tắt đèn nhằm mục đích gì?", ["Tiết kiệm điện", "Nâng cao nhận thức bảo vệ môi trường", "Cả 2 ý trên", "Tránh nóng"], "Cả 2 ý trên"),
+            createTF(6, "Phân loại rác tại nguồn giúp việc tái chế dễ dàng hơn.", true),
+            createFill(6, "Tầng ________ bảo vệ Trái Đất khỏi tia cực tím độc hại.", "ozone"),
+            createMatch(6, "Ghép hành động với nhóm rác thải:", [{left: "Vỏ chuối", right: "Rác hữu cơ"}, {left: "Chai nhựa", right: "Rác tái chế"}, {left: "Pin hỏng", right: "Rác độc hại"}]),
+            createShort(6, "Hiện tượng nước biển dâng cao chủ yếu do băng tan ở đâu?", "hai cực"),
+            createMCQ(6, "Sử dụng túi vải thay cho túi nilon là hành động thuộc nguyên tắc nào trong bảo vệ môi trường?", ["Reduce (Giảm thiểu)", "Reuse (Tái sử dụng)", "Recycle (Tái chế)", "Cả 3 nguyên tắc"], "Reduce (Giảm thiểu)")
+        ];
+
+        // ==========================================
+        // 2. HELPER FUNCTIONS
+        // ==========================================
+        const shuffleArray = (array) => {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        };
+
+        const normalizeText = (text) => text.toLowerCase().trim();
+
+        // ==========================================
+        // 3. COMPONENTS
+        // ==========================================
+
+        // --- Question Renderer Component ---
+        const QuestionDisplay = ({ question, answer, onAnswerChange }) => {
+            if (!question) return null;
+
+            switch (question.type) {
+                case 'mcq':
+                    return (
+                        <div className="space-y-3 mt-6">
+                            {question.options.map((opt, idx) => (
+                                <button
+                                    key={idx}
+                                    onClick={() => onAnswerChange(opt)}
+                                    className={`w-full text-left p-4 rounded-xl border-2 transition-all btn-hover ${
+                                        answer === opt 
+                                        ? 'border-brand-blue bg-blue-50 text-brand-blue font-bold shadow-md' 
+                                        : 'border-slate-200 hover:border-brand-blue hover:bg-slate-50'
+                                    }`}
+                                >
+                                    <span className="inline-block w-8 h-8 rounded-full bg-slate-100 text-center leading-8 mr-3 font-baloo">
+                                        {String.fromCharCode(65 + idx)}
+                                    </span>
+                                    {opt}
+                                </button>
+                            ))}
+                        </div>
+                    );
+                case 'tf':
+                    return (
+                        <div className="flex gap-4 mt-8">
+                            {['Đúng', 'Sai'].map(opt => (
+                                <button
+                                    key={opt}
+                                    onClick={() => onAnswerChange(opt)}
+                                    className={`flex-1 py-4 text-xl font-baloo rounded-xl border-2 transition-all btn-hover ${
+                                        answer === opt
+                                        ? (opt === 'Đúng' ? 'border-green-500 bg-green-50 text-green-600' : 'border-red-500 bg-red-50 text-red-600')
+                                        : 'border-slate-200 hover:bg-slate-50'
+                                    }`}
+                                >
+                                    {opt}
+                                </button>
+                            ))}
+                        </div>
+                    );
+                case 'fill':
+                case 'short':
+                    return (
+                        <div className="mt-8">
+                            <input 
+                                type="text"
+                                value={answer || ''}
+                                onChange={(e) => onAnswerChange(e.target.value)}
+                                placeholder="Nhập câu trả lời của bạn..."
+                                className="w-full p-4 text-lg border-2 border-slate-300 rounded-xl focus:outline-none focus:border-brand-blue focus:ring-4 focus:ring-blue-100 transition-all"
+                            />
+                            <p className="text-sm text-slate-500 mt-2"><i className="fa-solid fa-circle-info mr-1"></i> Không phân biệt chữ hoa, chữ thường.</p>
+                        </div>
+                    );
+                case 'match':
+                    // Initialize or use current answers
+                    const currentMatchAnswers = answer || {};
+                    // Use useMemo to keep options stable per question render
+                    const rightOptions = useMemo(() => shuffleArray(question.pairs.map(p => p.right)), [question]);
+
+                    const handleMatchChange = (leftWord, rightWord) => {
+                        onAnswerChange({ ...currentMatchAnswers, [leftWord]: rightWord });
+                    };
+
+                    return (
+                        <div className="mt-6 space-y-4">
+                            <p className="text-sm text-slate-500 mb-2 italic">Chọn đáp án phù hợp ở cột phải cho mỗi mục ở cột trái:</p>
+                            {question.pairs.map((pair, idx) => (
+                                <div key={idx} className="flex flex-col md:flex-row items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                    <div className="w-full md:w-1/2 font-semibold text-brand-blue bg-white p-3 rounded-lg shadow-sm">
+                                        {pair.left}
+                                    </div>
+                                    <div className="hidden md:block text-slate-400">
+                                        <i className="fa-solid fa-arrow-right"></i>
+                                    </div>
+                                    <div className="w-full md:w-1/2 relative">
+                                        <select
+                                            value={currentMatchAnswers[pair.left] || ""}
+                                            onChange={(e) => handleMatchChange(pair.left, e.target.value)}
+                                            className="w-full p-3 rounded-lg border-2 border-brand-yellow bg-white focus:outline-none focus:ring-4 focus:ring-yellow-100 cursor-pointer pr-10 text-slate-700"
+                                        >
+                                            <option value="" disabled>-- Chọn đáp án --</option>
+                                            {rightOptions.map((opt, i) => (
+                                                <option key={i} value={opt}>{opt}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    );
+                default: return <p>Dạng câu hỏi chưa được hỗ trợ.</p>;
+            }
+        };
+
+        // --- Main App Component ---
+        function App() {
+            const [view, setView] = useState('home'); // home, quiz, result
+            const [selectedTopic, setSelectedTopic] = useState(null);
+            const [questions, setQuestions] = useState([]);
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [answers, setAnswers] = useState({});
+            const [score, setScore] = useState(0);
+
+            // Các state mới cho việc lưu điểm
+            const [playerName, setPlayerName] = useState('');
+            const [isSaving, setIsSaving] = useState(false);
+            const [isSaved, setIsSaved] = useState(false);
+
+            // ⚠️ QUAN TRỌNG: DÁN LINK GOOGLE APPS SCRIPT CỦA BẠN VÀO ĐÂY:
+            const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwf983A9lWaN1Rt2Cm7hXnfXbkLbug65mKEeCQy-HAr3AwXGlOivtgLbFpSsrtmpHW2EA/exec';
+
+            // Start Quiz
+            const startQuiz = (topicId) => {
+                let pool = topicId ? QUESTIONS_DB.filter(q => q.topic === topicId) : [...QUESTIONS_DB];
+                pool = shuffleArray(pool);
+                setQuestions(pool.slice(0, 20)); // Lấy ngẫu nhiên 20 câu
+                setSelectedTopic(topicId ? TOPICS.find(t => t.id === topicId) : { title: "Tất cả chủ đề", color: "text-brand-pink" });
+                setCurrentIndex(0);
+                setAnswers({});
+                setScore(0);
+                // Reset form lưu điểm
+                setPlayerName('');
+                setIsSaving(false);
+                setIsSaved(false);
+                setView('quiz');
+            };
+
+            // Evaluate answer
+            const evaluateQuestion = (q, userAns) => {
+                if (!userAns) return false;
+                
+                if (q.type === 'mcq' || q.type === 'tf') {
+                    return userAns === q.correct;
+                }
+                if (q.type === 'fill' || q.type === 'short') {
+                    return normalizeText(userAns) === normalizeText(q.correct);
+                }
+                if (q.type === 'match') {
+                    // Match type returns true only if ALL pairs are correct
+                    for (let pair of q.pairs) {
+                        if (userAns[pair.left] !== pair.right) return false;
+                    }
+                    return true;
+                }
+                return false;
+            };
+
+            // Submit Quiz
+            const submitQuiz = () => {
+                let newScore = 0;
+                questions.forEach((q, idx) => {
+                    if (evaluateQuestion(q, answers[idx])) {
+                        newScore += 1;
+                    }
+                });
+                setScore(newScore);
+                setView('result');
+            };
+
+            // Hàm lưu điểm lên Google Sheet
+            const saveToGoogleSheet = async () => {
+                if (!playerName.trim()) {
+                    alert("Vui lòng nhập tên của bạn nhé!");
+                    return;
+                }
+                if (GOOGLE_SCRIPT_URL === 'YOUR_WEB_APP_URL_HERE') {
+                    alert("Bạn chưa dán link Google Script vào biến GOOGLE_SCRIPT_URL trong code!");
+                    return;
+                }
+
+                setIsSaving(true);
+                try {
+                    const formData = new FormData();
+                    formData.append('name', playerName);
+                    formData.append('topic', selectedTopic?.title || 'Tất cả chủ đề');
+                    formData.append('score', `${score}/20`);
+
+                    // Sử dụng mode: 'no-cors' để tránh lỗi CORS policy của trình duyệt khi gọi Google Script
+                    await fetch(GOOGLE_SCRIPT_URL, {
+                        method: 'POST',
+                        body: formData,
+                        mode: 'no-cors'
+                    });
+                    
+                    setIsSaved(true);
+                } catch (error) {
+                    console.error("Lỗi:", error);
+                    alert("Có lỗi xảy ra, không thể lưu điểm. Vui lòng kiểm tra lại kết nối mạng.");
+                }
+                setIsSaving(false);
+            };
+
+            // --- RENDER: HOME ---
+            if (view === 'home') {
+                return (
+                    <div className="max-w-5xl mx-auto p-4 md:p-8">
+                        <div className="text-center mb-12 animate-fade-in-down">
+                            <h1 className="text-5xl md:text-6xl font-bold text-brand-blue mb-4 font-baloo flex justify-center items-center gap-4">
+                                <i className="fa-solid fa-graduation-cap text-brand-yellow"></i>
+                                Ôn tập KHTN 7
+                            </h1>
+                            <p className="text-xl text-slate-600 mb-8">Củng cố kiến thức - Sẵn sàng bứt phá!</p>
+                            
+                            <button 
+                                onClick={() => startQuiz(null)}
+                                className="bg-brand-pink hover:bg-pink-600 text-white text-2xl font-baloo py-4 px-10 rounded-full shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-2 btn-active flex items-center justify-center mx-auto gap-3"
+                            >
+                                <i className="fa-solid fa-play"></i> Bắt đầu học ngay (Trộn đề)
+                            </button>
+                        </div>
+
+                        <h2 className="text-3xl font-baloo text-center text-slate-800 mb-8">Hoặc chọn chủ đề:</h2>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {TOPICS.map(topic => (
+                                <div 
+                                    key={topic.id} 
+                                    onClick={() => startQuiz(topic.id)}
+                                    className={`glass-panel cursor-pointer rounded-2xl p-6 text-center btn-hover group border-b-4 ${topic.border}`}
+                                >
+                                    <div className={`w-20 h-20 mx-auto rounded-full ${topic.bg} flex items-center justify-center mb-4 transition-transform group-hover:scale-110 group-hover:rotate-6`}>
+                                        <i className={`fa-solid ${topic.icon} text-4xl ${topic.color}`}></i>
+                                    </div>
+                                    <h3 className="text-xl font-bold text-slate-800 font-baloo group-hover:text-brand-blue transition-colors">{topic.title}</h3>
+                                    <p className="text-slate-500 mt-2">20 câu hỏi</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                );
+            }
+
+            // --- RENDER: QUIZ ---
+            if (view === 'quiz') {
+                const q = questions[currentIndex];
+                const progress = ((currentIndex + 1) / questions.length) * 100;
+
+                return (
+                    <div className="max-w-3xl mx-auto p-4 md:p-8 min-h-screen flex flex-col justify-center">
+                        <div className="glass-panel rounded-3xl p-6 md:p-10 shadow-2xl relative overflow-hidden">
+                            
+                            {/* Header */}
+                            <div className="flex justify-between items-center mb-6 border-b pb-4">
+                                <h2 className={`text-xl md:text-2xl font-bold font-baloo ${selectedTopic?.color || 'text-brand-blue'}`}>
+                                    {selectedTopic?.title}
+                                </h2>
+                                <div className="bg-slate-100 px-4 py-2 rounded-full font-bold text-slate-600 font-baloo">
+                                    Câu {currentIndex + 1} / {questions.length}
+                                </div>
+                            </div>
+
+                            {/* Progress bar */}
+                            <div className="w-full bg-slate-100 rounded-full h-3 mb-8">
+                                <div 
+                                    className="bg-brand-yellow h-3 rounded-full transition-all duration-500 ease-out" 
+                                    style={{ width: `${progress}%` }}
+                                ></div>
+                            </div>
+
+                            {/* Question Content */}
+                            <div className="min-h-[250px]">
+                                <h3 className="text-2xl font-semibold text-slate-800 mb-2 leading-relaxed">
+                                    {q.question}
+                                </h3>
+                                {q.level === 'nhan_biet' && <span className="inline-block px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-bold mb-4">Nhận biết</span>}
+                                {q.level === 'thong_hieu' && <span className="inline-block px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold mb-4">Thông hiểu</span>}
+                                {q.level === 'van_dung' && <span className="inline-block px-3 py-1 bg-orange-100 text-orange-700 rounded-full text-xs font-bold mb-4">Vận dụng</span>}
+                                
+                                <QuestionDisplay 
+                                    question={q} 
+                                    answer={answers[currentIndex]} 
+                                    onAnswerChange={(ans) => setAnswers({...answers, [currentIndex]: ans})} 
+                                />
+                            </div>
+
+                            {/* Footer / Controls */}
+                            <div className="flex justify-between items-center mt-10 pt-6 border-t">
+                                <button 
+                                    onClick={() => setCurrentIndex(prev => Math.max(0, prev - 1))}
+                                    disabled={currentIndex === 0}
+                                    className={`px-6 py-3 rounded-xl font-bold flex items-center gap-2 transition-all ${
+                                        currentIndex === 0 ? 'opacity-50 cursor-not-allowed bg-slate-100 text-slate-400' : 'bg-white border-2 border-slate-200 text-slate-700 hover:bg-slate-50 btn-hover'
+                                    }`}
+                                >
+                                    <i className="fa-solid fa-arrow-left"></i> Quay lại
+                                </button>
+                                
+                                {currentIndex < questions.length - 1 ? (
+                                    <button 
+                                        onClick={() => setCurrentIndex(prev => prev + 1)}
+                                        className="px-8 py-3 rounded-xl font-bold bg-brand-blue text-white hover:bg-blue-800 btn-hover flex items-center gap-2"
+                                    >
+                                        Tiếp theo <i className="fa-solid fa-arrow-right"></i>
+                                    </button>
+                                ) : (
+                                    <button 
+                                        onClick={submitQuiz}
+                                        className="px-8 py-3 rounded-xl font-bold bg-brand-pink text-white hover:bg-pink-600 btn-hover flex items-center gap-2 animate-pulse"
+                                    >
+                                        Nộp bài <i className="fa-solid fa-check"></i>
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            // --- RENDER: RESULT ---
+            if (view === 'result') {
+                let feedbackMsg = "";
+                let feedbackColor = "";
+                let icon = "";
+
+                if (score >= 16) {
+                    feedbackMsg = "Xuất sắc! Bạn nắm kiến thức rất vững.";
+                    feedbackColor = "text-green-500";
+                    icon = "fa-trophy text-yellow-400";
+                } else if (score >= 10) {
+                    feedbackMsg = "Khá tốt! Ôn tập thêm một chút là hoàn hảo.";
+                    feedbackColor = "text-brand-blue";
+                    icon = "fa-thumbs-up text-brand-blue";
+                } else {
+                    feedbackMsg = "Cần cố gắng hơn! Hãy xem lại bài nhé.";
+                    feedbackColor = "text-brand-pink";
+                    icon = "fa-book text-brand-pink";
+                }
+
+                const percentage = Math.round((score / questions.length) * 100);
+
+                return (
+                    <div className="max-w-2xl mx-auto p-4 md:p-8 min-h-screen flex flex-col justify-center items-center text-center">
+                        <div className="glass-panel rounded-3xl p-10 shadow-2xl w-full">
+                            <h2 className="text-4xl font-baloo text-slate-800 mb-6">Kết quả của bạn</h2>
+                            
+                            <div className="relative w-48 h-48 mx-auto mb-8 flex items-center justify-center">
+                                {/* Decorative circle */}
+                                <svg className="absolute top-0 left-0 w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                                    <path
+                                        className="text-slate-100"
+                                        strokeWidth="3"
+                                        stroke="currentColor"
+                                        fill="none"
+                                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                    />
+                                    <path
+                                        className={`${feedbackColor.replace('text', 'stroke')}`}
+                                        strokeWidth="3"
+                                        strokeDasharray={`${percentage}, 100`}
+                                        strokeLinecap="round"
+                                        stroke="currentColor"
+                                        fill="none"
+                                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                        style={{ transition: 'stroke-dasharray 1.5s ease-in-out' }}
+                                    />
+                                </svg>
+                                <div className="text-center">
+                                    <span className={`text-5xl font-bold font-baloo ${feedbackColor}`}>{score}</span>
+                                    <span className="text-2xl text-slate-400">/20</span>
+                                </div>
+                            </div>
+
+                            <div className="mb-10">
+                                <i className={`fa-solid ${icon} text-5xl mb-4 animate-bounce-slow`}></i>
+                                <p className={`text-2xl font-bold font-baloo ${feedbackColor}`}>{feedbackMsg}</p>
+                            </div>
+
+                            {/* Khu vực nhập tên và lưu điểm */}
+                            {!isSaved ? (
+                                <div className="bg-slate-50 p-6 rounded-2xl mb-8 border border-slate-200">
+                                    <h3 className="text-xl font-baloo text-slate-700 mb-3">Lưu kết quả của bạn</h3>
+                                    <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                                        <input 
+                                            type="text" 
+                                            placeholder="Nhập tên học sinh..." 
+                                            value={playerName}
+                                            onChange={(e) => setPlayerName(e.target.value)}
+                                            className="px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-brand-blue focus:ring-2 focus:ring-blue-100 outline-none w-full sm:w-64"
+                                            disabled={isSaving}
+                                        />
+                                        <button 
+                                            onClick={saveToGoogleSheet}
+                                            disabled={isSaving}
+                                            className={`px-6 py-3 rounded-xl font-bold text-white transition-all ${isSaving ? 'bg-slate-400 cursor-not-allowed' : 'bg-green-500 hover:bg-green-600 btn-hover shadow-lg flex items-center justify-center gap-2'}`}
+                                        >
+                                            {isSaving ? (
+                                                <><i className="fa-solid fa-spinner fa-spin"></i> Đang lưu...</>
+                                            ) : (
+                                                <><i className="fa-solid fa-cloud-arrow-up"></i> Lưu điểm</>
+                                            )}
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="bg-green-100 text-green-700 p-4 rounded-2xl mb-8 font-bold flex items-center justify-center gap-2">
+                                    <i className="fa-solid fa-circle-check text-xl"></i> Đã lưu điểm thành công lên hệ thống!
+                                </div>
+                            )}
+
+                            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                                <button 
+                                    onClick={() => startQuiz(selectedTopic?.id)}
+                                    className="px-8 py-3 rounded-xl font-bold bg-white border-2 border-brand-yellow text-brand-yellow hover:bg-yellow-50 btn-hover"
+                                >
+                                    <i className="fa-solid fa-rotate-right mr-2"></i> Làm lại bài này
+                                </button>
+                                <button 
+                                    onClick={() => setView('home')}
+                                    className="px-8 py-3 rounded-xl font-bold bg-brand-blue text-white hover:bg-blue-800 btn-hover shadow-lg"
+                                >
+                                    <i className="fa-solid fa-house mr-2"></i> Về trang chủ
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            return null;
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
